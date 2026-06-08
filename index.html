@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Relatório de Qualidade — Velotax</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="logo-area">
+      <h1>Velotax — Relatório de Qualidade</h1>
+      <p>Inteligência operacional e relatórios de monitorias</p>
+    </div>
+    <div class="header-meta">
+      <span>Período: <strong id="periodLabel">—</strong></span>
+      <span>Semana: <strong id="weekLabel">—</strong></span>
+      <span>Visão: <strong id="colaboradorLabel">Equipe</strong></span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="uploadSection" class="upload-section">
+      <div id="uploadZone" class="upload-zone">
+        <div class="upload-icon">📊</div>
+        <h3>Carregar planilha de monitorias (.xlsx)</h3>
+        <p>Arraste o arquivo ou clique para selecionar — processamento 100% local, dados não saem do navegador</p>
+        <input type="file" id="fileInput" accept=".xlsx,.xls" hidden>
+        <div class="upload-meta">
+          <span id="fileName">Nenhum arquivo carregado</span>
+          <span id="recordCount"></span>
+        </div>
+      </div>
+      <ul id="warningsBox" class="warnings-box hidden"></ul>
+      <p style="margin-top: 1rem; text-align: center;">
+        <button type="button" id="sampleBtn" class="tab-btn" style="border: 1px solid var(--border); border-radius: 8px;">
+          Baixar planilha de exemplo
+        </button>
+      </p>
+    </section>
+
+    <section id="dashboardSection" class="hidden">
+      <div class="privacy-notice">
+        <span>🔒</span>
+        <span><strong>Visão consolidada:</strong> Relatório de qualidade com visão da equipe. Use o filtro de colaborador ou a aba <em>Visão Individual</em> para análise detalhada por pessoa.</span>
+      </div>
+
+      <div class="controls-bar">
+        <div class="control-group">
+          <label for="periodSelect">Mês da Ligação</label>
+          <select id="periodSelect"></select>
+        </div>
+        <div class="control-group">
+          <label for="semanaSelect">Semana</label>
+          <select id="semanaSelect">
+            <option value="1">Semana 1</option>
+            <option value="2">Semana 2</option>
+            <option value="3">Semana 3</option>
+            <option value="4">Semana 4</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label for="colaboradorSelect">Colaborador</label>
+          <select id="colaboradorSelect">
+            <option value="">Equipe (visão geral)</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label>Configuração de Semanas</label>
+          <div class="week-mode-group">
+            <label><input type="radio" name="weekMode" id="weekModeAuto" value="sequential" checked> Por ordem cronológica (1ª monitoria = S1, 2ª = S2…)</label>
+            <label><input type="radio" name="weekMode" id="weekModeCalendar" value="calendar"> Coluna Semana da planilha</label>
+            <label><input type="radio" name="weekMode" id="weekModeManual" value="manual"> Manual</label>
+          </div>
+        </div>
+        <div id="manualWeekPanel" class="manual-week-panel hidden"></div>
+      </div>
+
+      <nav class="tabs">
+        <button class="tab-btn active" data-tab="semanal">Dashboard Semanal</button>
+        <button class="tab-btn" data-tab="mensal">Dashboard Mensal</button>
+        <button class="tab-btn" data-tab="individual">Visão Individual</button>
+        <button class="tab-btn" data-tab="insights">Insights da Qualidade</button>
+      </nav>
+
+      <!-- SEMANAL -->
+      <div id="tab-semanal" class="tab-panel active">
+        <h2 style="margin-bottom: 1rem; font-size: 1.125rem;">Resumo Semanal</h2>
+        <div id="weeklyKpis" class="kpi-grid"></div>
+
+        <div class="grid-2">
+          <div class="section-card">
+            <h3><span class="icon">📋</span> Ranking de Métricas</h3>
+            <div id="weeklyRanking"></div>
+          </div>
+          <div class="section-card">
+            <h3><span class="icon">🎯</span> Top 5 Oportunidades da Semana</h3>
+            <div id="topOportunidades"></div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h3><span class="icon">📊</span> Gráfico de Conformidade</h3>
+          <div class="chart-container">
+            <canvas id="conformityChart"></canvas>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h3><span class="icon">🧠</span> Análise Inteligente das Observações</h3>
+          <p style="font-size: 0.8125rem; color: var(--text-muted); margin-bottom: 1rem;">
+            Análise consolidada de padrões operacionais — apenas monitorias com erros, sem exposição individual.
+          </p>
+          <div id="metricAnalysis"></div>
+        </div>
+
+        <div class="section-card">
+          <h3><span class="icon">✍️</span> Conclusão Semanal</h3>
+          <div class="conclusion-box" id="weeklyConclusion"></div>
+        </div>
+      </div>
+
+      <!-- MENSAL -->
+      <div id="tab-mensal" class="tab-panel">
+        <h2 style="margin-bottom: 1rem; font-size: 1.125rem;">Resumo Mensal</h2>
+        <div id="monthlyKpis" class="kpi-grid"></div>
+
+        <div class="section-card closing-card">
+          <h3><span class="icon">🏁</span> Fechamento do Mês — Média da Equipe</h3>
+          <div id="monthlyClosing"></div>
+        </div>
+
+        <div id="monthlyEvolutionSection" class="section-card">
+          <h3><span class="icon">📈</span> <span id="monthlyEvolutionTitle">Evolução Mensal — Notas e Métricas</span></h3>
+          <p class="section-desc-inline">Trajetória semanal de notas (S1 → S4) e evolução de acertos e erros por métrica no mês selecionado.</p>
+          <div id="monthlyTimeline" class="score-timeline"></div>
+          <div class="chart-container small">
+            <canvas id="monthlyEvolutionChart"></canvas>
+          </div>
+          <div id="monthlyMetricEvolution"></div>
+        </div>
+
+        <div id="monthlyTrimestralSection" class="section-card">
+          <h3><span class="icon">📉</span> <span id="monthlyTrimestralTitle">Evolução Trimestral — Últimos 3 Meses</span></h3>
+          <p class="section-desc-inline">Comparativo mensal de notas, linha de tendência e conclusão da trajetória do trimestre.</p>
+          <div id="monthlyTrimestralCompare" class="trimestral-compare-grid"></div>
+          <div class="chart-container">
+            <canvas id="monthlyTrimestralChart"></canvas>
+          </div>
+          <div id="monthlyTrimestralAnalysis"></div>
+        </div>
+
+        <div class="section-card">
+          <h3><span class="icon">📈</span> Evolução Semanal — Conformidade Geral</h3>
+          <div class="chart-container small">
+            <canvas id="weeklyEvolutionChart"></canvas>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h3><span class="icon">📉</span> Evolução por Métrica</h3>
+          <div id="metricEvolution"></div>
+        </div>
+
+        <div class="section-card">
+          <h3><span class="icon">🔍</span> Principais Gaps do Mês — Top 5 Causas Raiz</h3>
+          <div id="rootCauses"></div>
+        </div>
+
+        <div class="section-card">
+          <h3><span class="icon">✍️</span> Conclusão Mensal</h3>
+          <div class="conclusion-box executive" id="monthlyConclusion"></div>
+        </div>
+      </div>
+
+      <!-- INDIVIDUAL -->
+      <div id="tab-individual" class="tab-panel">
+        <div class="individual-header-bar">
+          <div>
+            <h2 style="font-size: 1.125rem;">Visão Individual</h2>
+            <p style="color: var(--text-muted); font-size: 0.875rem;">Análise por colaborador — independente dos filtros semanais gerais</p>
+          </div>
+        </div>
+
+        <div class="individual-controls section-card">
+          <div class="control-group">
+            <label for="individualColaboradorSelect">Colaborador</label>
+            <select id="individualColaboradorSelect"></select>
+          </div>
+          <div class="control-group">
+            <label for="individualPeriodoSelect">Período de análise</label>
+            <select id="individualPeriodoSelect">
+              <option value="mes">Fechamento do Mês</option>
+              <option value="1">Semana 1</option>
+              <option value="2">Semana 2</option>
+              <option value="3">Semana 3</option>
+              <option value="4">Semana 4</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h3><span class="icon">👤</span> <span id="individualHeader">—</span></h3>
+          <p id="individualPeriodLabel" class="individual-period-label">—</p>
+          <p id="individualWeekBreakdown" class="individual-week-breakdown hidden">—</p>
+          <div class="individual-kpi-grid">
+            <div class="individual-kpi highlight-individual">
+              <span class="kpi-label" id="individualNotaLabel">Média</span>
+              <span class="kpi-value" id="individualNota">-</span>
+              <span class="comparison" id="individualVsTeam">-</span>
+            </div>
+            <div class="individual-kpi">
+              <span class="kpi-label">Conformidade</span>
+              <span class="kpi-value" id="individualConformidade">-</span>
+            </div>
+            <div class="individual-kpi">
+              <span class="kpi-label">Monitorias no período</span>
+              <span class="kpi-value" id="individualMonitorias">-</span>
+            </div>
+            <div class="individual-kpi team-ref">
+              <span class="kpi-label">Média da Equipe (mês)</span>
+              <span class="kpi-value" id="individualTeamNota">-</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h3><span class="icon">📋</span> <span id="individualMetricsTitle">Métricas</span></h3>
+          <div id="individualRanking"></div>
+        </div>
+
+        <div class="section-card">
+          <h3><span class="icon">📊</span> <span id="individualChartTitle">Gráfico de Conformidade</span></h3>
+          <div class="chart-container">
+            <canvas id="individualChart"></canvas>
+          </div>
+        </div>
+
+        <div id="individualEvolutionSection" class="section-card hidden">
+          <h3><span class="icon">📈</span> Evolução Mensal — Notas e Métricas</h3>
+          <p class="section-desc-inline">Trajetória semanal de notas (S1 → S4) e evolução de acertos e erros por métrica no mês selecionado.</p>
+          <div id="individualTimeline" class="score-timeline"></div>
+          <div class="chart-container small">
+            <canvas id="individualEvolutionChart"></canvas>
+          </div>
+          <div id="individualMetricEvolution"></div>
+        </div>
+
+        <div id="individualTrimestralSection" class="section-card hidden">
+          <h3><span class="icon">📉</span> Evolução Trimestral — Últimos 3 Meses</h3>
+          <p class="section-desc-inline">Comparativo mensal de notas, linha de tendência e conclusão da trajetória do trimestre.</p>
+          <div id="individualTrimestralCompare" class="trimestral-compare-grid"></div>
+          <div class="chart-container">
+            <canvas id="individualTrimestralChart"></canvas>
+          </div>
+          <div id="individualTrimestralAnalysis"></div>
+        </div>
+
+        <div id="individualReportSection" class="section-card hidden">
+          <h3><span class="icon">📝</span> Relatório Mensal Individual</h3>
+          <p class="section-desc-inline">Análise interpretativa do período — explica padrões, tendências e comportamentos a partir das observações dos avaliadores, sem repetir os indicadores do dashboard.</p>
+          <div id="individualMonthlyReport"></div>
+        </div>
+      </div>
+
+      <!-- INSIGHTS -->
+      <div id="tab-insights" class="tab-panel">
+        <h2 style="margin-bottom: 0.5rem; font-size: 1.125rem;">Insights da Qualidade</h2>
+        <p style="color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1.5rem;">
+          Inteligência automatizada para tomada de decisão — visão consolidada da qualidade.
+        </p>
+        <div id="insightsContent"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Velotax — Relatório de Qualidade e Monitorias &copy; 2026
+  </footer>
+
+  <script src="js/metrics.js"></script>
+  <script src="js/periodUtils.js"></script>
+  <script src="js/parser.js"></script>
+  <script src="js/analytics.js"></script>
+  <script src="js/aiAnalysis.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/sampleData.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
